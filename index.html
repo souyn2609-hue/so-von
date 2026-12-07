@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sổ vốn">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Sổ vốn trading</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE: calm, honest money tool. IDEA: a trader's ledger card. PICTURE: the live balance, huge.
+   COLOUR: night navy ground, teal for action/profit, orange for loss. TYPE: Space Grotesk numbers, Inter text.
+   LAYOUT: one column on phone; balance+entry left, history right on desktop. */
+:root{color-scheme:dark;--bg:#0E1420;--card:#131C2B;--field:#151D2C;--line:#253045;--ink:#F4F6FA;--mute:#A3ADBF;--dim:#8B95A7;--teal:#2DD4BF;--win:#86EFAC;--winbg:#10291F;--winbd:#2F8A5F;--loss:#FDBA8C;--lossbg:#3A1F14;--lossbd:#B4542A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.num{font-family:'Space Grotesk',Inter,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1040px;margin:0 auto;padding:20px max(4vw,16px) 40px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.wrap{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;padding-top:36px}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;grid-column:1/-1}
+.top h1{margin:0;font:700 22px/1.1 'Space Grotesk',sans-serif}
+.sync{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.col{display:flex;flex-direction:column;gap:16px}
+.bal{background:var(--card);border:1px solid #22304A;border-radius:20px;padding:20px}
+.lab{font-size:13px;color:var(--mute)}
+.big{font-size:clamp(40px,11vw,60px);font-weight:700;line-height:1.05;margin:4px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chg{font-size:14px;color:var(--dim)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.stats b{display:block;font-size:17px}.stats span{font-size:12px;color:var(--dim)}
+.tog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tog button{height:50px;border-radius:12px;font-weight:700;font-size:16px;background:var(--field);color:var(--mute);border:1px solid var(--line)}
+.tog .w.on{background:var(--winbg);color:var(--win);border-color:var(--winbd)}
+.tog .l.on{background:var(--lossbg);color:var(--loss);border-color:var(--lossbd)}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld input{height:58px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:0 14px;font-size:24px;font-weight:600;width:100%}
+.go{height:58px;border-radius:14px;border:0;background:var(--teal);color:#08201C;font-size:17px;font-weight:700;transition:transform .12s}
+.go:active{transform:scale(.98)}
+.prev{font-size:14px;color:var(--mute);min-height:21px}
+.ghost{height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<main class="wrap">
+  <header class="top">
+    <h1>Sổ vốn trading</h1>
+    <div class="sync"><span class="dot" id="dot"></span><span id="syncTxt">Đang tải…</span></div>
+  </header>
+
+  <section class="col" aria-label="Số vốn và nhập lệnh">
+    <div class="bal">
+      <div class="lab">Số tiền hiện tại (USD)</div>
+      <div class="big num" id="bal">$0.00</div>
+      <div class="chg" id="chg">Chưa có lệnh nào</div>
+      <div class="stats">
+        <div><b class="num" id="sN">0</b><span>Số lệnh</span></div>
+        <div><b class="num" id="sW">—</b><span>Tỷ lệ thắng</span></div>
+        <div><b class="num" id="sT">—</b><span>Hôm nay</span></div>
+      </div>
+    </div>
+
+    <div class="col" style="gap:10px">
+      <span class="lab">Kết quả lệnh này</span>
+      <div class="tog">
+        <button class="w" id="bW" aria-pressed="false">+ Lời</button>
+        <button class="l on" id="bL" aria-pressed="true">− Lỗ</button>
+      </div>
+      <label class="fld lab">Số tiền (USD)
+        <input class="num" id="amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0">
+      </label>
+      <div class="prev" id="prev"></div>
+      <button class="go" id="go">Kết thúc lệnh</button>
+    </div>
+
+    <div class="row">
+      <button class="ghost" id="undo">Hoàn tác lệnh cuối</button>
+      <button class="ghost" id="setStart">Đặt lại vốn</button>
+      <button class="ghost" id="exp">Sao lưu</button>
+      <button class="ghost" id="impBtn">Khôi phục</button>
+      <input type="file" id="imp" accept=".json,application/json" hidden>
+    </div>
+  </section>
+
+<style>
+.hist{background:var(--card);border:1px solid #22304A;border-radius:20px;padding:18px}
+.hist h2{margin:0 0 10px;font-size:16px;font-weight:600}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:560px;overflow-y:auto}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--field);font-size:14px}
+.list .d{font-weight:700;white-space:nowrap}.list .t{color:var(--dim);font-size:12px}.list .a{color:var(--mute);white-space:nowrap}
+.empty{color:var(--dim);font-size:14px;padding:12px 0}
+.modal{position:fixed;inset:0;background:rgba(5,8,14,.7);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.open{display:flex}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
+.box h3{margin:0;font-size:18px}.box p{margin:0;font-size:14px;color:var(--mute)}
+</style>
+  <section class="hist" aria-label="Lịch sử lệnh">
+    <h2>Lịch sử</h2>
+    <ul class="list" id="list"></ul>
+  </section>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mT">
+  <div class="box">
+    <h3 id="mT">Đặt vốn ban đầu</h3>
+    <p id="mP">Nhập số tiền trong tài khoản của bạn. Lịch sử lệnh cũ sẽ được xóa.</p>
+    <label class="fld lab">Vốn (USD)
+      <input class="num" id="startIn" type="number" inputmode="decimal" min="0" step="0.01" placeholder="1000">
+    </label>
+    <div class="row" style="justify-content:flex-end">
+      <button class="ghost" id="mCancel">Hủy</button>
+      <button class="go" id="mOk" style="height:48px;padding:0 20px">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const money = (n) => (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const round = (n) => Math.round(n * 100) / 100;
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const dayOf = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const fmtTime = (ts) => { const d = new Date(ts); return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); };
+const LS = 'so-von-trading-v1';
+
+let state = { start: 0, balance: 0, history: [] };
+let sign = -1;
+let ref = null;
+let ready = false;
+
+function loadLocal() { try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && typeof s.balance === 'number') state = s; } catch (e) {} }
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
+function setSync(ok, txt) { $('dot').style.background = ok ? 'var(--teal)' : 'var(--dim)'; $('syncTxt').textContent = txt; }
+
+function save() { saveLocal(); setSync(true, 'Đã lưu trên máy này'); }
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'so-von-' + today() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function importData(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (typeof d.balance !== 'number' || !Array.isArray(d.history)) throw 0;
+      state = { start: +d.start || 0, balance: d.balance, history: d.history.filter((h) => typeof h.d === 'number') };
+      closeModal(); save(); render();
+    } catch (e) { setSync(false, 'File sao lưu không hợp lệ'); }
+  };
+  r.readAsText(file);
+}
+
+function render() {
+  $('bal').textContent = money(state.balance);
+  const n = state.history.length;
+  const diff = round(state.balance - state.start);
+  const pct = state.start ? (diff / state.start) * 100 : 0;
+  const chg = $('chg');
+  if (!n) { chg.textContent = state.start ? 'Vốn ban đầu ' + money(state.start) : 'Bấm “Đặt lại vốn” để nhập số tiền của bạn'; chg.style.color = 'var(--dim)'; }
+  else { chg.textContent = (diff >= 0 ? '+' : '') + money(diff) + ' (' + (diff >= 0 ? '+' : '−') + Math.abs(pct).toFixed(1) + '%) so với vốn ban đầu'; chg.style.color = diff >= 0 ? 'var(--win)' : 'var(--loss)'; }
+  const wins = state.history.filter((h) => h.d > 0).length;
+  $('sN').textContent = n;
+  $('sW').textContent = n ? Math.round((wins / n) * 100) + '%' : '—';
+  const t = today();
+  const todaySum = round(state.history.filter((h) => dayOf(h.ts) === t).reduce((a, h) => a + h.d, 0));
+  const sT = $('sT');
+  sT.textContent = state.history.some((h) => dayOf(h.ts) === t) ? (todaySum >= 0 ? '+' : '') + money(todaySum) : '—';
+  sT.style.color = todaySum > 0 ? 'var(--win)' : todaySum < 0 ? 'var(--loss)' : 'var(--ink)';
+  const list = $('list');
+  if (!n) { list.innerHTML = '<li class="empty" style="background:none">Chưa có lệnh nào. Nhập kết quả rồi bấm “Kết thúc lệnh”.</li>'; }
+  else {
+    list.innerHTML = state.history.map((h) =>
+      '<li><span class="d num" style="color:' + (h.d >= 0 ? 'var(--win)' : 'var(--loss)') + '">' + (h.d >= 0 ? '+' : '') + money(h.d) + '</span>' +
+      '<span class="t">' + fmtTime(h.ts) + '</span>' +
+      '<span class="a num">còn ' + money(h.after) + '</span></li>').join('');
+  }
+  $('undo').disabled = !n; $('undo').style.opacity = n ? 1 : 0.5;
+  preview();
+}
+
+function preview() {
+  const a = Math.abs(parseFloat($('amt').value));
+  $('prev').textContent = a ? 'Sau lệnh này còn ' + money(round(state.balance + sign * a)) : '';
+}
+
+function setSign(s) {
+  sign = s;
+  $('bW').classList.toggle('on', s === 1); $('bL').classList.toggle('on', s === -1);
+  $('bW').setAttribute('aria-pressed', s === 1); $('bL').setAttribute('aria-pressed', s === -1);
+  preview();
+}
+
+function finish() {
+  if (!ready) return;
+  const a = Math.abs(parseFloat($('amt').value));
+  if (!a) { $('amt').focus(); return; }
+  const d = round(sign * a);
+  state.balance = round(state.balance + d);
+  state.history.unshift({ d, after: state.balance, ts: Date.now() });
+  if (state.history.length > 1000) state.history.length = 1000;
+  $('amt').value = '';
+  save(); render();
+}
+
+function undo() {
+  const h = state.history.shift();
+  if (!h) return;
+  state.balance = round(state.balance - h.d);
+  save(); render();
+}
+
+function openModal(first) {
+  $('mT').textContent = first ? 'Nhập vốn ban đầu' : 'Đặt lại vốn';
+  $('mP').textContent = first ? 'Nhập số tiền hiện có trong tài khoản để bắt đầu.' : 'Nhập số vốn mới. Toàn bộ lịch sử lệnh sẽ bị xóa.';
+  $('mCancel').style.display = first ? 'none' : '';
+  $('startIn').value = state.balance || '';
+  $('modal').classList.add('open');
+  setTimeout(() => $('startIn').focus(), 30);
+}
+function closeModal() { $('modal').classList.remove('open'); }
+function saveStart() {
+  const v = parseFloat($('startIn').value);
+  if (!(v >= 0)) { $('startIn').focus(); return; }
+  state = { start: round(v), balance: round(v), history: [] };
+  closeModal(); save(); render();
+}
+
+$('bW').addEventListener('click', () => setSign(1));
+$('bL').addEventListener('click', () => setSign(-1));
+$('amt').addEventListener('input', preview);
+$('amt').addEventListener('keydown', (e) => { if (e.key === 'Enter') finish(); });
+$('go').addEventListener('click', finish);
+$('undo').addEventListener('click', undo);
+$('setStart').addEventListener('click', () => openModal(false));
+$('mCancel').addEventListener('click', closeModal);
+$('mOk').addEventListener('click', saveStart);
+$('startIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveStart(); if (e.key === 'Escape' && state.start) closeModal(); });
+
+$('exp').addEventListener('click', exportData);
+$('impBtn').addEventListener('click', () => $('imp').click());
+$('imp').addEventListener('change', (e) => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ''; });
+
+loadLocal();
+ready = true;
+render();
+setSync(true, 'Lưu trên máy này');
+if (!state.start && !state.history.length) openModal(true);
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}</script>
+</body>
+</html>
